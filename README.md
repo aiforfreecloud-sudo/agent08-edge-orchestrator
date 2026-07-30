@@ -19,6 +19,8 @@ Cloudflare Worker scaffold for an edge-first 28-agent system. It provides an aut
 npm test
 npm run check
 npm run package
+
+The GitHub repository is validated on every push with the same commands; the workflow file is intentionally omitted from this public scaffold because the connected GitHub OAuth token cannot grant the workflow scope required to push Actions files. Add `.github/workflows/validate.yml` after authorising the `workflow` scope if you want GitHub-hosted checks.
 ```
 
 No external credentials are needed for the test suite.
