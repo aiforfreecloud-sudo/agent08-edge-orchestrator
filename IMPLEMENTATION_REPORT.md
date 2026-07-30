@@ -1,24 +1,40 @@
 # Agent 08 Edge Orchestrator — Implementation Report
 
 Date: 2026-07-31
+Repository: https://github.com/aiforfreecloud-sudo/agent08-edge-orchestrator
 
 ## Delivered
 
-- Cloudflare Worker implementation in `src/worker.js`.
-- Wrangler configuration for Worker, KV, R2, observability, staging, and production.
-- Supabase schema migration for `agent_jobs` and `agent_heartbeats`.
-- Node test suite covering validation, token checks, auth rejection, and edge delegation.
-- Deployment, secret-handling, rollback boundary, and API documentation in `README.md`.
-- GitHub Actions validation workflow.
-- Reusable Zo Skill under `Skills/agent08-edge-orchestrator/`.
+- Cloudflare Worker entrypoint with `/health`, `/delegate`, CORS allow-list handling, bearer authentication, strict payload validation, Supabase REST persistence, optional n8n forwarding, and explicit degraded responses.
+- Wrangler configuration with staging and production environments plus KV and R2 binding seams.
+- Supabase migration for jobs, heartbeats, indexes, RLS, and restricted grants.
+- Node test suite covering payload validation, constant-time token checks, authentication, and edge delegation.
+- README with deployment sequence, secret handling, API examples, safety boundaries, and rollback guidance.
+- Reusable Zo Skill at `/home/workspace/Skills/agent08-edge-orchestrator/SKILL.md`.
 
 ## Validation
 
-- `npm test`: expected pass.
-- `npm run check`: expected pass.
-- `npm run package`: expected pass.
-- Live Cloudflare deployment: not claimed in this run because Worker account bindings, KV IDs, R2 bucket state, Supabase URL/key, and n8n webhook are external runtime inputs.
+All checks passed locally:
 
-## Known production checkpoint
+```text
+node --check src/worker.js
+node --test tests/worker.test.mjs
+npm test
+npm run check
+npm run package
+```
 
-Before production promotion, set secrets, replace KV IDs, apply the Supabase migration, deploy staging, verify authenticated and unauthenticated paths, then configure rollback to the previous Worker version. Add Cloudflare Queues or Workflows if high-complexity jobs must survive downstream outages.
+## GitHub status
+
+- Public repository created and pushed.
+- Default branch: `main`.
+- Latest commit: `188e72c Fix package validation after workflow scope constraint`.
+- Repository URL: https://github.com/aiforfreecloud-sudo/agent08-edge-orchestrator
+
+## Known deployment checkpoint
+
+The source is deployable, but a live Cloudflare/Supabase deployment was not claimed because the repository does not contain account-specific bindings or secrets. The connected GitHub OAuth token also lacked the `workflow` scope, so the initial GitHub Actions workflow was removed before push; the package check was corrected to reflect the actual repository contents. Add CI after granting the GitHub workflow scope if required.
+
+## Next action
+
+Authenticate Wrangler, create or select the KV namespaces and R2 bucket, apply the Supabase migration, set Worker secrets, deploy staging, and capture `/health` plus authorised/unauthorised `/delegate` results before production promotion.
