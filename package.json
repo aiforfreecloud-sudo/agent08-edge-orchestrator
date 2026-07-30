@@ -1,0 +1,11 @@
+{
+  "name": "agent08-edge-orchestrator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check src/worker.js",
+    "package": "node scripts/package-check.mjs"
+  }
+}

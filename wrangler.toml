@@ -1,0 +1,25 @@
+name = "agent08-edge-orchestrator"
+main = "src/worker.js"
+compatibility_date = "2026-07-31"
+workers_dev = true
+
+[vars]
+ALLOWED_ORIGIN = ""
+
+[[kv_namespaces]]
+binding = "AGENT_CONFIG"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+preview_id = "REPLACE_WITH_KV_PREVIEW_ID"
+
+[[r2_buckets]]
+binding = "AGENT_ARTIFACTS"
+bucket_name = "agent08-artifacts"
+
+[observability]
+enabled = true
+
+[env.staging]
+name = "agent08-edge-orchestrator-staging"
+
+[env.production]
+name = "agent08-edge-orchestrator-production"
