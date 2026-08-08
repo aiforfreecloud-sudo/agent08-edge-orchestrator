@@ -11,6 +11,7 @@ Cloudflare Worker scaffold for an edge-first 28-agent system. It provides an aut
 - Constant-time bearer-token comparison and strict input validation.
 - CORS allow-list behaviour; no wildcard CORS.
 - Supabase migration with RLS enabled and public access revoked.
+- Hermes-compatible owner-scoped memory graph endpoints for entities, relations, and bounded graph reads.
 - Wrangler configuration for KV, R2, observability, staging, and production.
 
 ## Local validation
@@ -20,7 +21,7 @@ npm test
 npm run check
 npm run package
 
-The GitHub repository is validated on every push with the same commands; the workflow file is intentionally omitted from this public scaffold because the connected GitHub OAuth token cannot grant the workflow scope required to push Actions files. Add `.github/workflows/validate.yml` after authorising the `workflow` scope if you want GitHub-hosted checks.
+The GitHub repository is validated on every push with the same commands. The deployment job remains conditional until Cloudflare and Supabase repository secrets are configured.
 ```
 
 No external credentials are needed for the test suite.
@@ -42,14 +43,15 @@ Apply `supabase/migrations/001_agent_state.sql` using the Supabase SQL editor or
 
 ## Cloudflare provisioning
 
-1. Create the Worker account resources and replace the KV placeholder IDs in `wrangler.toml`.
-2. Create the R2 bucket named in the configuration.
-3. Apply the Supabase migration.
-4. Set Worker secrets.
-5. Run `wrangler deploy --env staging` and exercise `/health` and `/delegate`.
-6. Promote only after observing successful requests and failed-auth responses in Workers Logs.
+1. Authenticate Wrangler with `wrangler login` or provide a narrowly scoped `CLOUDFLARE_API_TOKEN` and `CF_ACCOUNT_ID`.
+2. Run `CF_ACCOUNT_ID=... ./scripts/provision-cloudflare.sh`. The script creates the KV namespaces and R2 bucket idempotently and writes a local, ignored `wrangler.generated.toml`.
+3. Review `wrangler.generated.toml`, set the exact `ALLOWED_ORIGIN`, and deploy staging with `wrangler deploy --config wrangler.generated.toml --env staging`.
+4. Set Worker secrets with `wrangler secret put --config wrangler.generated.toml AGENT_08_TOKEN` and the Supabase secrets.
+5. Apply the Supabase migrations in order, including `003_hermes_memory_graph.sql` for owner-scoped Hermes graph projection.
+6. Exercise `/health`, `/delegate`, `/api/graph`, and failed-auth cases before production.
+7. Promote only after observing successful requests and failed-auth responses in Workers Logs.
 
-The repository is a deployable scaffold, not a claim that your Cloudflare account or Supabase project has already been provisioned. The live deployment checkpoint requires your account bindings and credentials.
+The committed `wrangler.toml` deliberately contains no fake KV IDs and is not itself a production deployment configuration. The generated file is local and ignored because account resource IDs are deployment-specific. CI/CD is included in `.github/workflows/deploy.yml` and requires repository secrets plus provisioned bindings; it does not bypass provisioning.
 
 ## API
 
@@ -66,6 +68,8 @@ The repository is a deployable scaffold, not a claim that your Cloudflare accoun
 ```
 
 High-complexity requests are forwarded to `N8N_WEBHOOK` when configured. If n8n is not configured, the Worker returns `accepted_without_queue` rather than falsely claiming the job was queued.
+
+`GET /api/graph?q=<optional-name>&limit=<1-500>` requires the same bearer authentication and returns only the authenticated owner's entities and relations. `POST /api/graph/entity` accepts `{ "name": "...", "entity_type": "concept", "summary": "...", "metadata": {} }`. `POST /api/graph/relation` accepts `{ "from_entity_id": "...", "to_entity_id": "...", "relation_type": "supports", "weight": 1, "metadata": {} }`. The endpoints are designed as a narrow bridge for Hermes memory/wiki indexing: Hermes remains the local memory owner, while this Worker provides an authenticated, tenant-scoped graph projection.
 
 ## Safety boundaries
 
