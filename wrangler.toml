@@ -1,0 +1,27 @@
+name = "agent08-edge-orchestrator"
+main = "src/worker.js"
+compatibility_date = "2026-07-31"
+workers_dev = true
+
+[vars]
+ALLOWED_ORIGIN = ""
+
+# Provision the KV namespace before deployment and set AGENT_CONFIG_ID in CI or local env.
+# Keep this file deploy-safe: placeholder IDs are rejected by the validation script.
+
+[[r2_buckets]]
+binding = "AGENT_ARTIFACTS"
+bucket_name = "agent08-artifacts"
+
+[observability]
+enabled = true
+
+[env.staging]
+name = "agent08-edge-orchestrator-staging"
+
+[env.production]
+name = "agent08-edge-orchestrator-production"
+
+# Set these as Worker secrets; do not commit values.
+# AGENT_08_TOKEN, SUPABASE_URL, SUPABASE_SERVICE_KEY, SUPABASE_ANON_KEY
+# OPENROUTER_API_KEY, GROQ_API_KEY, ANTHROPIC_API_KEY, N8N_WEBHOOK
